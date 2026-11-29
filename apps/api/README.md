@@ -1,6 +1,6 @@
 # M.U.V.O.R.N API
 
-FastAPI service foundation. The API is designed to be deployed to a reachable HTTPS host; production clients must use that host rather than localhost.
+FastAPI service foundation with an optional keyless Ollama inference adapter. The API is designed to be deployed to a reachable HTTPS host; production clients must use that host rather than localhost.
 
 ## Run locally for development
 
@@ -12,6 +12,6 @@ pip install -r requirements.txt
 uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-Set `MU_CORS_ORIGINS` to a comma-separated allowlist before exposing the service publicly. Add authentication and TLS termination before production deployment.
+Set `MU_CORS_ORIGINS` to a comma-separated allowlist when using cross-origin clients. Add authentication, authorization, rate limiting, and TLS termination before public deployment. Do not expose this foundation publicly until those controls are implemented.
 
-The chat endpoint intentionally reports `model_not_configured` until a real inference adapter is configured. The health endpoint does not imply that an AI model is available.
+Set `MU_OLLAMA_BASE_URL` to an Ollama server reachable from the API process and `MU_OLLAMA_MODEL` to an installed model. Ollama does not require a vendor API key. The API reports model readiness separately from API health.
