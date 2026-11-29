@@ -1,0 +1,10 @@
+{
+  "name": "M.U.V.O.R.N",
+  "short_name": "MUVORN",
+  "description": "Unified multi-device AI assistant",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#050912",
+  "theme_color": "#050912",
+  "icons": []
+}
