@@ -1,4 +1,4 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, WebSocket
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
@@ -34,7 +34,7 @@ async def health():
 
 @app.post("/v1/chat")
 async def chat(payload: ChatRequest):
-    # Do not silently fake an AI response. A real provider adapter must be installed.
+    # Never fake a response: a real inference adapter must be configured first.
     raise HTTPException(
         status_code=503,
         detail={
@@ -45,7 +45,7 @@ async def chat(payload: ChatRequest):
 
 
 @app.websocket("/v1/voice")
-async def voice_gateway(websocket):
+async def voice_gateway(websocket: WebSocket):
     await websocket.accept()
     await websocket.send_json({
         "type": "session.status",
