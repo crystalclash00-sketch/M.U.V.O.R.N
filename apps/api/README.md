@@ -12,6 +12,6 @@ pip install -r requirements.txt
 uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-Set `MU_BACKEND_CORS_ORIGINS` to a comma-separated allowlist before exposing the service publicly. Add authentication and TLS termination before production deployment.
+Set `MU_CORS_ORIGINS` to a comma-separated allowlist before exposing the service publicly. Add authentication and TLS termination before production deployment.
 
 The chat endpoint intentionally reports `model_not_configured` until a real inference adapter is configured. The health endpoint does not imply that an AI model is available.
