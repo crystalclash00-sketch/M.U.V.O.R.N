@@ -1,0 +1,19 @@
+services:
+  api:
+    build:
+      context: ./apps/api
+    environment:
+      MU_ENVIRONMENT: production
+      MU_CORS_ORIGINS: ${MU_CORS_ORIGINS:-}
+    restart: unless-stopped
+    expose:
+      - "8000"
+
+  web:
+    build:
+      context: ./apps/web
+    depends_on:
+      - api
+    restart: unless-stopped
+    ports:
+      - "${MUVORN_HTTP_PORT:-8080}:80"
