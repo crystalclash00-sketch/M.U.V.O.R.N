@@ -7,7 +7,10 @@ class Settings(BaseSettings):
     environment: str = "development"
     api_prefix: str = "/v1"
     cors_origins: str = "http://localhost:5173"
-    model_provider: str = "unconfigured"
+    model_provider: str = "ollama"
+    ollama_base_url: str = ""
+    ollama_model: str = "qwen2.5:7b"
+    model_timeout_seconds: float = 90.0
 
     model_config = SettingsConfigDict(
         env_prefix="MU_",
