@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Activity, AudioLines, Cpu, Mic, MicOff, Send, ShieldCheck, Wifi, Zap } from "lucide-react";
+import { Activity, AudioLines, Cpu, Mic, MicOff, Send, ShieldCheck, Wifi, Zap, Volume2, VolumeX } from "lucide-react";
 
 type Message = { role: "user" | "assistant"; text: string };
 type SpeechRecognitionLike = {
@@ -21,6 +21,7 @@ export default function App() {
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [listening, setListening] = useState(false);
+  const [speechEnabled, setSpeechEnabled] = useState(false);
   const [service, setService] = useState("CHECKING");
   const [voiceSupported, setVoiceSupported] = useState(true);
   const recognition = useRef<SpeechRecognitionLike | null>(null);
@@ -37,7 +38,15 @@ export default function App() {
 
   useEffect(() => {
     feed.current?.scrollTo({ top: feed.current.scrollHeight, behavior: "smooth" });
-  }, [messages]);
+    const latest = messages[messages.length - 1];
+    if (speechEnabled && latest?.role === "assistant" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(latest.text);
+      utterance.rate = 1;
+      utterance.pitch = 0.96;
+      window.speechSynthesis.speak(utterance);
+    }
+  }, [messages, speechEnabled]);
 
   async function sendMessage(text = input) {
     const clean = text.trim();
@@ -156,6 +165,7 @@ export default function App() {
                 {listening ? <MicOff size={19} /> : <Mic size={19} />}
               </button>
               <input value={input} onChange={(event) => setInput(event.target.value)} placeholder="Transmit a command..." aria-label="Message M.U.V.O.R.N" />
+              <button type="button" className={`mic-button ${speechEnabled ? "recording" : ""}`} onClick={() => setSpeechEnabled((value) => !value)} aria-label={speechEnabled ? "Disable spoken replies" : "Enable spoken replies"} title={speechEnabled ? "Disable spoken replies" : "Enable spoken replies"}>{speechEnabled ? <Volume2 size={18} /> : <VolumeX size={18} />}</button>
               <button className="send-button" type="submit" disabled={busy || !input.trim()} aria-label="Send message"><Send size={18} /></button>
             </form>
             <div className="console-foot">{voiceSupported ? "VOICE INPUT DEPENDS ON BROWSER SUPPORT AND PERMISSIONS" : "VOICE INPUT UNAVAILABLE IN THIS BROWSER"} <span>ENTER TO TRANSMIT</span></div>
