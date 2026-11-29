@@ -123,7 +123,7 @@ export default function App() {
           <div className="rail-item active"><Zap size={17} /><span>Core</span></div>
           <div className="rail-item"><AudioLines size={17} /><span>Voice</span></div>
           <div className="rail-item"><Cpu size={17} /><span>Modules</span></div>
-          <div className="rail-bottom"><ShieldCheck size={17} /><span>Protected session</span></div>
+          <div className="rail-bottom"><ShieldCheck size={17} /><span>Session access pending</span></div>
         </aside>
 
         <section className="main-panel">
@@ -150,7 +150,7 @@ export default function App() {
           </div>
 
           <section className="console">
-            <div className="console-head"><div><span className="live-dot" /> COMMAND CHANNEL</div><small>ENCRYPTION LAYER · CLIENT SIDE</small></div>
+            <div className="console-head"><div><span className="live-dot" /> COMMAND CHANNEL</div><small>SECURE TRANSPORT REQUIRED</small></div>
             <div className="messages" ref={feed}>
               {messages.map((message, index) => (
                 <article className={`message ${message.role}`} key={index}>
