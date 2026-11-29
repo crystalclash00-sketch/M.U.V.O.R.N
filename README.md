@@ -17,7 +17,7 @@ An independent, modular AI assistant project designed for desktop, mobile, and b
 
 The client must never assume that `localhost` is the production backend. Production clients use a configured HTTPS API origin and secure WebSocket endpoint. Local development may use localhost only as a developer convenience.
 
-A zero-provider-key deployment is possible only when an operator supplies compute and hosts compatible open models and speech services. This repository does not promise free, always-on cloud compute.
+The API includes a keyless Ollama adapter: an operator can host open-weight models on their own server and point `MU_OLLAMA_BASE_URL` at that service. Compute, electricity, hosting, and model storage are still required; this does not create free always-on cloud compute. Browser speech input/output currently depends on browser capabilities and is not yet the full streaming voice engine.
 
 ## Repository layout
 
