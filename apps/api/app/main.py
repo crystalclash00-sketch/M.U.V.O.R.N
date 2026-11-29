@@ -1,11 +1,14 @@
 from fastapi import FastAPI, HTTPException, WebSocket
 from fastapi.middleware.cors import CORSMiddleware
+from httpx import HTTPError
 from pydantic import BaseModel, Field
 
 from .config import get_settings
+from .providers.ollama import OllamaProvider
 
 settings = get_settings()
-app = FastAPI(title=settings.app_name, version="0.1.0")
+provider = OllamaProvider(settings)
+app = FastAPI(title=settings.app_name, version="0.2.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -23,25 +26,35 @@ class ChatRequest(BaseModel):
 
 @app.get("/v1/health")
 async def health():
+    model_ready = await provider.ready()
     return {
         "status": "ok",
         "service": "api",
         "environment": settings.environment,
         "model_provider": settings.model_provider,
-        "model_ready": False,
+        "model": settings.ollama_model,
+        "model_ready": model_ready,
     }
 
 
 @app.post("/v1/chat")
 async def chat(payload: ChatRequest):
-    # Never fake a response: a real inference adapter must be configured first.
-    raise HTTPException(
-        status_code=503,
-        detail={
-            "code": "model_not_configured",
-            "message": "No language-model provider is configured on this server yet.",
-        },
-    )
+    try:
+        reply = await provider.generate(payload.message)
+        return {"reply": reply, "conversation_id": payload.conversation_id}
+    except RuntimeError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail={"code": "model_not_configured", "message": str(exc)},
+        ) from exc
+    except HTTPError as exc:
+        raise HTTPException(
+            status_code=502,
+            detail={
+                "code": "model_upstream_error",
+                "message": "The configured inference service could not complete the request.",
+            },
+        ) from exc
 
 
 @app.websocket("/v1/voice")
@@ -49,7 +62,7 @@ async def voice_gateway(websocket: WebSocket):
     await websocket.accept()
     await websocket.send_json({
         "type": "session.status",
-        "status": "gateway_ready",
-        "message": "Voice transport is online; speech/model adapters are not configured yet.",
+        "status": "transport_ready",
+        "message": "WebSocket transport is available; streaming speech adapters are not configured yet.",
     })
     await websocket.close(code=1000)
