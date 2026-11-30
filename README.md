@@ -9,8 +9,8 @@ An independent, modular AI assistant project designed for desktop, mobile, and b
 - A cinematic, futuristic HUD with an original M.U.V.O.R.N visual identity.
 - Responsive web client that can be installed as a PWA on supported phones and desktops.
 - A desktop shell can be added without forking the core interface.
-- A single backend API for chat sessions, memory, voice sessions, and permissioned tools.
-- Provider adapters keep speech recognition, speech synthesis, and language models replaceable.
+- A FastAPI backend with owner bootstrap, login sessions, device-pairing API, persisted conversations, saved memories, and a streaming WebSocket voice gateway.
+- A self-hosted Ollama adapter streams model output without a vendor API key; browser-native speech input/output currently provides the first voice path.
 - Local/open-weight inference is supported as an option; remote deployment is supported for multi-device access.
 
 ## Important architecture rule
@@ -28,7 +28,7 @@ The API includes a keyless Ollama adapter: an operator can host open-weight mode
 
 ## Current status
 
-Initial foundation. Features are added in verifiable stages; a documented interface or adapter is not represented as a finished AI model or production service.
+Initial implementation phase. Authenticated chat, conversation persistence, saved memories, keyword-based recall, and incremental Ollama token streaming are in place. Browser speech support is device-dependent; native STT/TTS, production-grade deployment hardening, device-tested native packages, and active computer-control tools remain incomplete.
 
 ## Development
 
@@ -36,7 +36,9 @@ See the app-specific README files as they are added. Copy environment examples t
 
 ## Security
 
-- Authenticate device sessions before accessing personal memory or tools.
+- Authenticate server-side sessions before accessing personal memory or tools.
+- Store conversation transcripts in a persistent server-side database volume.
+- Use a separate one-time owner bootstrap key and a strong token-signing secret.
 - Keep provider credentials on the server, never in browser/mobile bundles.
 - Require explicit confirmation for destructive or externally visible actions.
 - Treat incoming messages, files, tool output, and retrieved web content as untrusted input.
