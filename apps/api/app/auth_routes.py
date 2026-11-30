@@ -31,7 +31,7 @@ class PairStartRequest(BaseModel):
 
 
 class PairClaimRequest(BaseModel):
-    code: str = Field(min_length=6, max_length=6, pattern=r"^[0-9]{6}$")
+    code: str = Field(min_length=8, max_length=8, pattern=r"^[0-9]{8}$")
     device_name: str = Field(min_length=1, max_length=80)
 
 
@@ -85,12 +85,12 @@ async def logout(user=Depends(require_user)):
 
 @router.post("/devices/pair/start")
 async def pair_start(payload: PairStartRequest, user=Depends(require_user)):
-    code = f"{secrets.randbelow(1_000_000):06d}"
+    code = f"{secrets.randbelow(100_000_000):08d}"
     digest = hashlib.sha256(code.encode()).hexdigest()
     with connect() as db:
         db.execute("INSERT INTO pair_codes(code_hash,user_id,expires_at) VALUES(?,?,?)",
                    (digest,user["user_id"],int(time.time())+300))
-    return {"pairing_code": code, "expires_in_seconds": 300, "device_name_to_pair": payload.device_name}
+    return {"pairing_code": code, "expires_in_seconds": 300, "code_digits": 8, "device_name_to_pair": payload.device_name}
 
 
 @router.post("/devices/pair/claim")
