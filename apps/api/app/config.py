@@ -10,7 +10,7 @@ class Settings(BaseSettings):
     ollama_base_url: str = ""
     ollama_model: str = "qwen2.5:7b"
     model_timeout_seconds: float = 120.0
-    database_path: str = "/data/muvorn.sqlite3"
+    database_path: str = "./data/muvorn.sqlite3"
     token_secret: str = ""
     token_ttl_seconds: int = 60 * 60 * 24 * 30
     bootstrap_key: str = ""
