@@ -252,7 +252,7 @@ export default function App() {
             <form className="auth-form" onSubmit={authenticate}>
               {authMode === "bootstrap" && <input value={setupKey} onChange={(e) => setSetupKey(e.target.value)} type="password" placeholder="One-time server setup key" minLength={16} required />}
               {authMode === "pair" ? (
-                <input value={pairInput} onChange={(e) => setPairInput(e.target.value.replace(/\\D/g, "").slice(0, 6))} inputMode="numeric" placeholder="6-digit pairing code" minLength={6} maxLength={6} required />
+                <input value={pairInput} onChange={(e) => setPairInput(e.target.value.replace(/\\D/g, "").slice(0, 8))} inputMode="numeric" placeholder="8-digit pairing code" minLength={8} maxLength={8} required />
               ) : (
                 <>
                   <input value={username} onChange={(e) => setUsername(e.target.value)} placeholder="Username" autoComplete="username" minLength={3} required />
