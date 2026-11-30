@@ -138,7 +138,19 @@ export default function App() {
     } finally { setBusy(false); }
   }
 
-  async function saveMemory(content: string) {\n    const response = await fetch(`${API_BASE}/v1/memories`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ content, category: "conversation-note" }) });\n    if (response.ok) { const row = await response.json(); setMemories((current) => [{ id: row.id, content, category: "conversation-note" }, ...current]); }\n  }\n\n  function refreshConversations() {
+  async function saveMemory(content: string) {
+    const response = await fetch(`${API_BASE}/v1/memories`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ content, category: "conversation-note" })
+    });
+    if (response.ok) {
+      const row = await response.json();
+      setMemories((current) => [{ id: row.id, content, category: "conversation-note" }, ...current]);
+    }
+  }
+
+  function refreshConversations() {
     if (!token) return;
     fetch(`${API_BASE}/v1/conversations`, { headers: { Authorization: `Bearer ${token}` } })
       .then((response) => response.ok ? response.json() : [])
