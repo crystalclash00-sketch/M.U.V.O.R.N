@@ -136,7 +136,7 @@ export default function App() {
     const response = await fetch(`${API_BASE}/v1/conversations/${id}/messages`, { headers: { Authorization: `Bearer ${token}` } });
     if (!response.ok) return;
     const rows = await response.json();
-    setMessages(rows.map((row: Message) => ({ role: row.role, text: row.content })));
+    setMessages(rows.map((row: { role: "user" | "assistant"; content: string }) => ({ role: row.role, text: row.content })));
   }
 
   function stopVoice() {
@@ -217,7 +217,7 @@ export default function App() {
         <section className="auth-wrap">
           <div className="auth-card">
             <div className="eyebrow"><span /> IDENTITY VERIFICATION</div>
-            <h1>{authMode === "login" ? "Welcome <em>back.</em>" : "Initialize <em>owner.</em>"}</h1>
+            <h1>{authMode === "login" ? <>Welcome <em>back.</em></> : <>Initialize <em>owner.</em></>}</h1>
             <p>Your M.U.V.O.R.N server. Your account. Your memory.</p>
             <form className="auth-form" onSubmit={authenticate}>
               {authMode === "bootstrap" && <input value={setupKey} onChange={(e) => setSetupKey(e.target.value)} type="password" placeholder="One-time server setup key" minLength={16} required />}
