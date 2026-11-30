@@ -1,0 +1,39 @@
+name: M.U.V.O.R.N Android Package
+
+on:
+  workflow_dispatch:
+    inputs:
+      api_url:
+        description: Public HTTPS URL of the M.U.V.O.R.N API/web origin
+        required: true
+        type: string
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Build web client and generate Android project
+        working-directory: apps/web
+        env:
+          VITE_API_BASE_URL: ${{ inputs.api_url }}
+        run: |
+          npm install
+          npm run build
+          npx cap add android
+          npx cap sync android
+      - name: Build debug APK
+        working-directory: apps/web/android
+        run: ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: muvorn-android-debug
+          path: apps/web/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
