@@ -31,6 +31,7 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const [listening, setListening] = useState(false);
   const [speechEnabled, setSpeechEnabled] = useState(false);
+  const speechEnabledRef = useRef(false);
   const [service, setService] = useState("CHECKING");
   const [voiceSupported, setVoiceSupported] = useState(true);
   const [conversations, setConversations] = useState<Conversation[]>([]);
@@ -74,6 +75,8 @@ export default function App() {
       .then((response) => response.ok ? response.json() : [])
       .then((rows) => setMemories(rows));
   }, [authenticated, token]);
+
+  useEffect(() => { speechEnabledRef.current = speechEnabled; }, [speechEnabled]);
 
   useEffect(() => {
     feed.current?.scrollTo({ top: feed.current.scrollHeight, behavior: "smooth" });
@@ -189,50 +192,100 @@ export default function App() {
     const browser = window as Window & { SpeechRecognition?: SpeechRecognitionCtor; webkitSpeechRecognition?: SpeechRecognitionCtor };
     const SpeechRecognition = browser.SpeechRecognition || browser.webkitSpeechRecognition;
     if (!SpeechRecognition) { setVoiceSupported(false); return; }
-    const socket = new WebSocket(`${WS_BASE}/v1/voice`);
+
+    const socket = new WebSocket(WS_BASE + "/v1/voice");
     voiceSocket.current = socket;
+
+    function queueSpeech(text: string) {
+      if (!speechEnabledRef.current || !text.trim() || !("speechSynthesis" in window)) return;
+      const utterance = new SpeechSynthesisUtterance(text.trim());
+      utterance.rate = 1;
+      utterance.pitch = 0.96;
+      pendingSpeech.current += 1;
+      utterance.onend = () => {
+        pendingSpeech.current = Math.max(0, pendingSpeech.current - 1);
+        if (turnFinished.current && pendingSpeech.current === 0) {
+          awaitingReply.current = false;
+          resumeVoiceInput();
+        }
+      };
+      window.speechSynthesis.speak(utterance);
+    }
+
+    function finishTurn() {
+      turnFinished.current = true;
+      if (pendingSpeech.current === 0) {
+        awaitingReply.current = false;
+        resumeVoiceInput();
+      }
+    }
+
     socket.onopen = () => socket.send(JSON.stringify({ type: "auth", token }));
     socket.onmessage = (event) => {
       const packet = JSON.parse(event.data);
       if (packet.type === "session.status" && packet.status === "authenticated") {
-        listeningRef.current = true; setListening(true);
+        listeningRef.current = true;
+        setListening(true);
         const engine = new SpeechRecognition();
         engine.lang = navigator.language || "en-US";
-        engine.interimResults = false; engine.continuous = true;
+        engine.interimResults = false;
+        engine.continuous = true;
         engine.onresult = (resultEvent) => {
           const transcript = resultEvent.results?.[resultEvent.results.length - 1]?.[0]?.transcript?.trim();
           if (!transcript || voiceSocket.current?.readyState !== WebSocket.OPEN) return;
+          awaitingReply.current = true;
+          turnFinished.current = false;
+          engine.stop();
           setMessages((current) => [...current, { role: "user", text: transcript }, { role: "assistant", text: "" }]);
           socket.send(JSON.stringify({ type: "user.transcript", text: transcript, conversation_id: conversationId || null }));
         };
-        engine.onerror = () => { if (listeningRef.current) setVoiceSupported(false); };
-        engine.onend = () => { if (listeningRef.current && !awaitingReply.current && recognition.current) { try { recognition.current.start(); } catch {} } };
-        recognition.current = engine; engine.start();
+        engine.onerror = () => {
+          if (listeningRef.current) setVoiceSupported(false);
+        };
+        engine.onend = () => {
+          if (listeningRef.current && !awaitingReply.current && recognition.current) {
+            try { recognition.current.start(); } catch {}
+          }
+        };
+        recognition.current = engine;
+        engine.start();
       } else if (packet.type === "assistant.start") {
-        setConversationId(packet.conversation_id); voiceBuffer.current = "";
+        awaitingReply.current = true;
+        turnFinished.current = false;
+        setConversationId(packet.conversation_id);
+        voiceBuffer.current = "";
       } else if (packet.type === "assistant.delta") {
         voiceBuffer.current += packet.text;
         setMessages((current) => {
-          const next = [...current]; const last = next[next.length - 1];
+          const next = [...current];
+          const last = next[next.length - 1];
           if (last?.role === "assistant") next[next.length - 1] = { role: "assistant", text: last.text + packet.text };
           return next;
         });
-        if (speechEnabled && /[.!?。！？]\s*$/.test(voiceBuffer.current) && "speechSynthesis" in window) {
-          const utterance = new SpeechSynthesisUtterance(voiceBuffer.current.trim());
-          utterance.rate = 1; utterance.pitch = 0.96; window.speechSynthesis.speak(utterance);
+        if (/[.!?。！？]\s*$/.test(voiceBuffer.current)) {
+          queueSpeech(voiceBuffer.current);
           voiceBuffer.current = "";
         }
       } else if (packet.type === "assistant.done") {
-        if (voiceBuffer.current.trim() && speechEnabled && "speechSynthesis" in window) {
-          window.speechSynthesis.speak(new SpeechSynthesisUtterance(voiceBuffer.current.trim()));
-        }
-        voiceBuffer.current = ""; setConversationId(packet.conversation_id); refreshConversations();
+        if (voiceBuffer.current.trim()) queueSpeech(voiceBuffer.current);
+        voiceBuffer.current = "";
+        setConversationId(packet.conversation_id);
+        refreshConversations();
+        finishTurn();
       } else if (packet.type === "error") {
         setMessages((current) => [...current, { role: "assistant", text: packet.message || "Voice session error." }]);
+        voiceBuffer.current = "";
+        finishTurn();
       }
     };
-    socket.onerror = () => { setVoiceSupported(false); stopVoice(); };
-    socket.onclose = () => { listeningRef.current = false; setListening(false); };
+    socket.onerror = () => {
+      setVoiceSupported(false);
+      stopVoice();
+    };
+    socket.onclose = () => {
+      listeningRef.current = false;
+      setListening(false);
+    };
   }
 
   function toggleVoice() {
