@@ -1,0 +1,27 @@
+{
+  "name": "muvorn-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "M.U.V.O.R.N desktop shell",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win nsis --x64",
+    "dist:mac": "electron-builder --mac dmg",
+    "dist:linux": "electron-builder --linux AppImage"
+  },
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.muvorn.desktop",
+    "productName": "M.U.V.O.R.N",
+    "directories": { "output": "release" },
+    "files": ["main.cjs", "package.json"],
+    "extraResources": [{ "from": "../web/dist", "to": "app/web-dist" }],
+    "win": { "target": ["nsis"] },
+    "mac": { "target": ["dmg"] },
+    "linux": { "target": ["AppImage"] }
+  }
+}
