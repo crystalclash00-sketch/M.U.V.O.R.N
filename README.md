@@ -28,7 +28,7 @@ The API includes a keyless Ollama adapter: an operator can host open-weight mode
 
 ## Current status
 
-Initial implementation phase. Owner authentication, one-time device pairing, persistent conversation archives, manually saved long-term memories, keyword-based recall, and incremental Ollama token streaming are implemented. Browser speech recognition and sentence-level speech playback provide a first turn-taking voice path. Electron/Capacitor packaging configurations and manual build workflows are present, but no signed installers or real-device test results have been produced. Native STT/TTS, production hardening, automated backups/rate limiting, and an allowlisted computer-control broker remain incomplete.
+Initial implementation phase. Owner authentication, one-time device pairing and revocation, persistent conversation archives, manually saved long-term memories, keyword-based recall, incremental Ollama token streaming, and an owner approval-record API for agent actions are implemented. Browser speech recognition and sentence-level speech playback provide a first turn-taking voice path. Electron/Capacitor packaging configurations and manual build workflows are present, but no signed installers or real-device test results have been produced. Native STT/TTS, production hardening, automated backups/rate limiting, and an executable sandboxed computer-control broker remain incomplete.
 
 ## Development
 
