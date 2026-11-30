@@ -8,7 +8,7 @@ An independent, modular AI assistant project designed for desktop, mobile, and b
 
 - A cinematic, futuristic HUD with an original M.U.V.O.R.N visual identity.
 - Responsive web client that can be installed as a PWA on supported phones and desktops.
-- A desktop shell can be added without forking the core interface.
+- Electron desktop shell and Capacitor Android/iOS project-generation scaffolds share the same responsive interface.
 - A FastAPI backend with owner bootstrap, login sessions, device-pairing API, persisted conversations, saved memories, and a streaming WebSocket voice gateway.
 - A self-hosted Ollama adapter streams model output without a vendor API key; browser-native speech input/output currently provides the first voice path.
 - Local/open-weight inference is supported as an option; remote deployment is supported for multi-device access.
@@ -28,7 +28,7 @@ The API includes a keyless Ollama adapter: an operator can host open-weight mode
 
 ## Current status
 
-Initial implementation phase. Authenticated chat, conversation persistence, saved memories, keyword-based recall, and incremental Ollama token streaming are in place. Browser speech support is device-dependent; native STT/TTS, production-grade deployment hardening, device-tested native packages, and active computer-control tools remain incomplete.
+Initial implementation phase. Owner authentication, one-time device pairing, persistent conversation archives, manually saved long-term memories, keyword-based recall, and incremental Ollama token streaming are implemented. Browser speech recognition and sentence-level speech playback provide a first turn-taking voice path. Electron/Capacitor packaging configurations and manual build workflows are present, but no signed installers or real-device test results have been produced. Native STT/TTS, production hardening, automated backups/rate limiting, and an allowlisted computer-control broker remain incomplete.
 
 ## Development
 
