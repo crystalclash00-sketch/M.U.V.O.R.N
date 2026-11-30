@@ -15,10 +15,10 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install API dependencies
-        run: pip install -r apps/api/requirements.txt
+        run: pip install -r apps/api/requirements.txt pytest
       - name: Compile API modules
         working-directory: apps/api
-        run: python -m compileall -q app
+        run: python -m compileall -q app\n      - name: Run API tests\n        run: pytest -q
 
   web:
     runs-on: ubuntu-latest
