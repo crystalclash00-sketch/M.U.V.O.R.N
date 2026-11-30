@@ -71,6 +71,13 @@ def test_owner_auth_pairing_and_chat_archive(tmp_path, monkeypatch):
         paired_headers = {"Authorization": "Bearer " + claimed.json()["access_token"]}
         assert client.get("/v1/auth/me", headers=paired_headers).status_code == 200
 
+        devices = client.get("/v1/auth/devices", headers=headers)
+        assert devices.status_code == 200 and len(devices.json()) == 2
+        paired_device_id = claimed.json()["device_id"]
+        revoked = client.delete("/v1/auth/devices/" + paired_device_id, headers=headers)
+        assert revoked.status_code == 200
+        assert client.get("/v1/auth/me", headers=paired_headers).status_code == 401
+
         requested = client.post("/v1/actions/request", headers=headers, json={
             "skill_id": "computer-control", "summary": "Open the selected project workspace"
         })
