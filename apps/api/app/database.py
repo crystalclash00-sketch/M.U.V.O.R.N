@@ -72,4 +72,11 @@ def initialize_database() -> None:
           created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
         );
         CREATE INDEX IF NOT EXISTS idx_memories_user ON memories(user_id, created_at);
+        CREATE TABLE IF NOT EXISTS tool_approvals (
+          id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          skill_id TEXT NOT NULL, summary TEXT NOT NULL, risk TEXT NOT NULL,
+          status TEXT NOT NULL CHECK(status IN ('pending','approved','rejected','expired')),
+          expires_at INTEGER NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+        CREATE INDEX IF NOT EXISTS idx_tool_approvals_user ON tool_approvals(user_id, status, created_at);
         """)
