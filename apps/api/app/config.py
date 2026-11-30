@@ -8,7 +8,7 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:5173"
     model_provider: str = "ollama"
     ollama_base_url: str = ""
-    ollama_model: str = "qwen2.5:7b"
+    ollama_model: str = "qwen2.5:3b"
     model_timeout_seconds: float = 120.0
     database_path: str = "./data/muvorn.sqlite3"
     token_secret: str = ""
