@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
-import { Activity, AudioLines, Cpu, LogOut, Link2, Mic, MicOff, Send, ShieldCheck, Wifi, Zap, Volume2, VolumeX } from "lucide-react";
+import { Activity, AudioLines, Bookmark, Cpu, LogOut, Link2, Mic, MicOff, Send, ShieldCheck, Wifi, Zap, Volume2, VolumeX } from "lucide-react";
 
 type Message = { role: "user" | "assistant"; text: string };
 type Conversation = { id: string; title: string; updated_at: string };
@@ -33,7 +33,7 @@ export default function App() {
   const [speechEnabled, setSpeechEnabled] = useState(false);
   const [service, setService] = useState("CHECKING");
   const [voiceSupported, setVoiceSupported] = useState(true);
-  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [conversations, setConversations] = useState<Conversation[]>([]);\n  const [memories, setMemories] = useState<{id:string;content:string;category:string}[]>([]);
   const [conversationId, setConversationId] = useState("");
   const recognition = useRef<SpeechRecognitionLike | null>(null);
   const voiceSocket = useRef<WebSocket | null>(null);
@@ -138,7 +138,7 @@ export default function App() {
     } finally { setBusy(false); }
   }
 
-  function refreshConversations() {
+  async function saveMemory(content: string) {\n    const response = await fetch(`${API_BASE}/v1/memories`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ content, category: "conversation-note" }) });\n    if (response.ok) { const row = await response.json(); setMemories((current) => [{ id: row.id, content, category: "conversation-note" }, ...current]); }\n  }\n\n  function refreshConversations() {
     if (!token) return;
     fetch(`${API_BASE}/v1/conversations`, { headers: { Authorization: `Bearer ${token}` } })
       .then((response) => response.ok ? response.json() : [])
@@ -290,7 +290,7 @@ export default function App() {
             <section className="console">
               <div className="console-head"><div><span className="live-dot" /> COMMAND CHANNEL</div><small>AUTHENTICATED · PRIVATE HISTORY</small></div>
               <div className="messages" ref={feed}>
-                {messages.map((message, index) => <article className={`message ${message.role}`} key={index}><span>{message.role === "assistant" ? "M.U.V.O.R.N" : "YOU"}</span><p>{message.text || " "}</p></article>)}
+                {messages.map((message, index) => <article className={`message ${message.role}`} key={index}><span>{message.role === "assistant" ? "M.U.V.O.R.N" : "YOU"}</span><p>{message.text || " "}</p>{message.role === "user" && <button className="save-memory" title="Save this message to long-term memory" onClick={() => void saveMemory(message.text)}><Bookmark size={12} /> SAVE MEMORY</button>}</article>)}
                 {busy && <div className="thinking"><span /><span /><span /> PROCESSING REQUEST</div>}
               </div>
               <form className="composer" onSubmit={(event) => { event.preventDefault(); void sendMessage(); }}>
