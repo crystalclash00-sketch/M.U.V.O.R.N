@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
-import { Activity, AudioLines, Cpu, LogOut, Mic, MicOff, Send, ShieldCheck, Wifi, Zap, Volume2, VolumeX } from "lucide-react";
+import { Activity, AudioLines, Cpu, LogOut, Link2, Mic, MicOff, Send, ShieldCheck, Wifi, Zap, Volume2, VolumeX } from "lucide-react";
 
 type Message = { role: "user" | "assistant"; text: string };
 type Conversation = { id: string; title: string; updated_at: string };
@@ -16,10 +16,12 @@ const WS_BASE = API_BASE ? API_BASE.replace(/^http/, "ws") : `${location.protoco
 export default function App() {
   const [token, setToken] = useState(sessionStorage.getItem("muvorn_session") || "");
   const [authenticated, setAuthenticated] = useState(false);
-  const [authMode, setAuthMode] = useState<"login" | "bootstrap">("login");
+  const [authMode, setAuthMode] = useState<"login" | "bootstrap" | "pair">("login");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [setupKey, setSetupKey] = useState("");
+  const [pairInput, setPairInput] = useState("");
+  const [pairDisplay, setPairDisplay] = useState("");
   const [authError, setAuthError] = useState("");
   const [authBusy, setAuthBusy] = useState(false);
   const [messages, setMessages] = useState<Message[]>([
@@ -80,24 +82,26 @@ export default function App() {
   async function authenticate(event: FormEvent) {
     event.preventDefault(); setAuthError(""); setAuthBusy(true);
     try {
-      const endpoint = authMode === "bootstrap" ? "/v1/auth/bootstrap" : "/v1/auth/login";
+      const endpoint = authMode === "bootstrap" ? "/v1/auth/bootstrap" : authMode === "pair" ? "/v1/auth/devices/pair/claim" : "/v1/auth/login";
+      const deviceName = navigator.userAgent.slice(0, 70);
       const payload = authMode === "bootstrap"
-        ? { setup_key: setupKey, username, password, device_name: navigator.userAgent.slice(0, 70) }
-        : { username, password, device_name: navigator.userAgent.slice(0, 70) };
+        ? { setup_key: setupKey, username, password, device_name: deviceName }
+        : authMode === "pair" ? { code: pairInput, device_name: deviceName }
+        : { username, password, device_name: deviceName };
       const response = await fetch(`${API_BASE}${endpoint}`, {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload)
       });
       const body = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(typeof body.detail === "string" ? body.detail : body.detail?.message || "Authentication failed.");
       sessionStorage.setItem("muvorn_session", body.access_token);
-      setToken(body.access_token); setAuthenticated(true); setPassword(""); setSetupKey("");
+      setToken(body.access_token); setAuthenticated(true); setPassword(""); setSetupKey(""); setPairInput(""); setPairDisplay("");
       setMessages([{ role: "assistant", text: "Secure session established. Your conversations are stored on your M.U.V.O.R.N server." }]);
     } catch (error) {
       setAuthError(error instanceof Error ? error.message : "Unable to authenticate.");
     } finally { setAuthBusy(false); }
   }
 
-  function logout() {
+  async function createPairCode() {\n    const response = await fetch(`${API_BASE}/v1/auth/devices/pair/start`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ device_name: "New device" }) });\n    const body = await response.json().catch(() => ({}));\n    if (response.ok) setPairDisplay(body.pairing_code);\n  }\n\n  function logout() {
     if (token) void fetch(`${API_BASE}/v1/auth/logout`, { method: "POST", headers: { Authorization: `Bearer ${token}` } });
     stopVoice();
     sessionStorage.removeItem("muvorn_session"); setToken(""); setAuthenticated(false);
@@ -210,24 +214,24 @@ export default function App() {
           <span><b>M.U.V.O.R.N</b><small>UNIFIED INTELLIGENCE SYSTEM</small></span>
         </a>
         <div className="top-status"><span className="pulse" /> {authenticated ? "AUTHENTICATED SESSION" : "SECURE SIGN-IN"} <i /> v0.3</div>
-        {authenticated && <button className="icon-button" title="Sign out" onClick={logout}><LogOut size={18} /></button>}
+        {authenticated && <div className="header-actions"><button className="icon-button" title="Pair another device" onClick={() => void createPairCode()}><Link2 size={17} /></button><button className="icon-button" title="Sign out" onClick={logout}><LogOut size={18} /></button></div>}
       </header>
 
       {!authenticated ? (
         <section className="auth-wrap">
           <div className="auth-card">
             <div className="eyebrow"><span /> IDENTITY VERIFICATION</div>
-            <h1>{authMode === "login" ? <>Welcome <em>back.</em></> : <>Initialize <em>owner.</em></>}</h1>
+            <h1>{authMode === "login" ? <>Welcome <em>back.</em></> : authMode === "bootstrap" ? <>Initialize <em>owner.</em></> : <>Pair a <em>device.</em></>}</h1>
             <p>Your M.U.V.O.R.N server. Your account. Your memory.</p>
             <form className="auth-form" onSubmit={authenticate}>
               {authMode === "bootstrap" && <input value={setupKey} onChange={(e) => setSetupKey(e.target.value)} type="password" placeholder="One-time server setup key" minLength={16} required />}
               <input value={username} onChange={(e) => setUsername(e.target.value)} placeholder="Username" autoComplete="username" minLength={3} required />
               <input value={password} onChange={(e) => setPassword(e.target.value)} type="password" placeholder="Password (12+ characters)" autoComplete={authMode === "login" ? "current-password" : "new-password"} minLength={authMode === "bootstrap" ? 12 : 1} required />
               {authError && <div className="auth-error">{authError}</div>}
-              <button className="auth-submit" disabled={authBusy}>{authBusy ? "VERIFYING..." : authMode === "login" ? "SIGN IN" : "CREATE OWNER ACCOUNT"}</button>
+              <button className="auth-submit" disabled={authBusy}>{authBusy ? "VERIFYING..." : authMode === "login" ? "SIGN IN" : authMode === "bootstrap" ? "CREATE OWNER ACCOUNT" : "PAIR THIS DEVICE"}</button>
             </form>
             <button className="auth-switch" onClick={() => { setAuthMode(authMode === "login" ? "bootstrap" : "login"); setAuthError(""); }}>
-              {authMode === "login" ? "First-time server setup? Create owner account" : "Already configured? Sign in"}
+              {authMode === "login" ? "First-time setup? Create owner account" : "Already configured? Sign in"}
             </button>
             <small className="auth-note">Owner creation works once only and requires a server-side setup key.</small>
           </div>
