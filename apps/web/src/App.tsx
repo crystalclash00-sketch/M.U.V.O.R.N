@@ -343,6 +343,10 @@ export default function App() {
             <div className="history-list">
               {conversations.slice(0, 8).map((item) => <button key={item.id} className={conversationId === item.id ? "history-item selected" : "history-item"} onClick={() => void loadConversation(item.id)}>{item.title}</button>)}
             </div>
+            <div className="rail-label history-label">SAVED MEMORY · {memories.length}</div>
+            <div className="history-list memory-list">
+              {memories.slice(0, 6).map((item) => <div className="memory-item" key={item.id}>{item.content}</div>)}
+            </div>
             <div className="rail-bottom"><ShieldCheck size={17} /><span>Private account</span></div>
           </aside>
           <section className="main-panel">
