@@ -18,6 +18,15 @@ services:
       timeout: 5s
       retries: 3
 
+  ollama:
+    image: ollama/ollama:latest
+    profiles: ["local-model"]
+    restart: unless-stopped
+    expose:
+      - "11434"
+    volumes:
+      - ollama-data:/root/.ollama
+
   web:
     build:
       context: ./apps/web
@@ -30,3 +39,4 @@ services:
 
 volumes:
   muvorn-data:
+  ollama-data:
