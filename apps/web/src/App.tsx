@@ -66,6 +66,9 @@ export default function App() {
     fetch(`${API_BASE}/v1/conversations`, { headers: { Authorization: `Bearer ${token}` } })
       .then((response) => response.ok ? response.json() : [])
       .then((rows) => setConversations(rows));
+    fetch(`${API_BASE}/v1/memories`, { headers: { Authorization: `Bearer ${token}` } })
+      .then((response) => response.ok ? response.json() : [])
+      .then((rows) => setMemories(rows));
   }, [authenticated, token]);
 
   useEffect(() => {
