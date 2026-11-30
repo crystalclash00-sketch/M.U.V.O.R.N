@@ -40,7 +40,7 @@ export default function App() {
   const voiceSocket = useRef<WebSocket | null>(null);
   const voiceBuffer = useRef("");
   const feed = useRef<HTMLDivElement>(null);
-  const listeningRef = useRef(false);
+  const listeningRef = useRef(false);\n  const awaitingReply = useRef(false);\n  const pendingSpeech = useRef(0);\n  const turnFinished = useRef(false);
 
   useEffect(() => {
     let active = true;
@@ -170,13 +170,13 @@ export default function App() {
   }
 
   function stopVoice() {
-    listeningRef.current = false; setListening(false);
+    listeningRef.current = false; awaitingReply.current = false; turnFinished.current = false; pendingSpeech.current = 0; setListening(false);
     recognition.current?.stop(); recognition.current = null;
     voiceSocket.current?.close(); voiceSocket.current = null;
     if ("speechSynthesis" in window) window.speechSynthesis.cancel();
   }
 
-  async function startVoice() {
+  function resumeVoiceInput() {\n    if (listeningRef.current && !awaitingReply.current && recognition.current) {\n      try { recognition.current.start(); } catch {}\n    }\n  }\n\n  async function startVoice() {
     const browser = window as Window & { SpeechRecognition?: SpeechRecognitionCtor; webkitSpeechRecognition?: SpeechRecognitionCtor };
     const SpeechRecognition = browser.SpeechRecognition || browser.webkitSpeechRecognition;
     if (!SpeechRecognition) { setVoiceSupported(false); return; }
@@ -197,7 +197,7 @@ export default function App() {
           socket.send(JSON.stringify({ type: "user.transcript", text: transcript, conversation_id: conversationId || null }));
         };
         engine.onerror = () => { if (listeningRef.current) setVoiceSupported(false); };
-        engine.onend = () => { if (listeningRef.current && recognition.current) { try { recognition.current.start(); } catch {} } };
+        engine.onend = () => { if (listeningRef.current && !awaitingReply.current && recognition.current) { try { recognition.current.start(); } catch {} } };
         recognition.current = engine; engine.start();
       } else if (packet.type === "assistant.start") {
         setConversationId(packet.conversation_id); voiceBuffer.current = "";
