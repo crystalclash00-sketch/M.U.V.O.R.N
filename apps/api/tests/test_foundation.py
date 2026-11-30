@@ -38,3 +38,47 @@ def test_database_initializes_persistent_tables(tmp_path, monkeypatch):
     with connect() as db:
         tables = {row["name"] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     assert {"users", "sessions", "devices", "conversations", "messages", "memories"} <= tables
+
+def test_owner_auth_pairing_and_chat_archive(tmp_path, monkeypatch):
+    monkeypatch.setenv("MU_DATABASE_PATH", str(tmp_path / "api-flow.sqlite3"))
+    monkeypatch.setenv("MU_TOKEN_SECRET", "flow-test-secret-" + "z" * 48)
+    monkeypatch.setenv("MU_BOOTSTRAP_KEY", "one-time-flow-setup-key-123")
+    monkeypatch.setenv("MU_OLLAMA_BASE_URL", "")
+    get_settings.cache_clear()
+
+    from fastapi.testclient import TestClient
+    from app.main import app
+
+    with TestClient(app) as client:
+        created = client.post("/v1/auth/bootstrap", json={
+            "setup_key": "one-time-flow-setup-key-123",
+            "username": "owner_test",
+            "password": "correct-horse-battery-staple",
+            "device_name": "test desktop",
+        })
+        assert created.status_code == 200
+        owner_token = created.json()["access_token"]
+        headers = {"Authorization": "Bearer " + owner_token}
+
+        assert client.get("/v1/auth/me", headers=headers).status_code == 200
+        pair = client.post("/v1/auth/devices/pair/start", headers=headers,
+                           json={"device_name": "test phone"})
+        assert pair.status_code == 200
+        claimed = client.post("/v1/auth/devices/pair/claim", json={
+            "code": pair.json()["pairing_code"], "device_name": "test phone"
+        })
+        assert claimed.status_code == 200
+        paired_headers = {"Authorization": "Bearer " + claimed.json()["access_token"]}
+        assert client.get("/v1/auth/me", headers=paired_headers).status_code == 200
+
+        response = client.post("/v1/chat", headers=headers, json={"message": "remember this test transcript"})
+        assert response.status_code == 503
+        archived = client.get("/v1/conversations", headers=headers)
+        assert archived.status_code == 200 and len(archived.json()) == 1
+        conversation_id = archived.json()[0]["id"]
+        transcript = client.get(f"/v1/conversations/{conversation_id}/messages", headers=headers)
+        assert transcript.status_code == 200
+        assert transcript.json()[0]["content"] == "remember this test transcript"
+
+        assert client.post("/v1/auth/logout", headers=headers).status_code == 200
+        assert client.get("/v1/auth/me", headers=headers).status_code == 401
