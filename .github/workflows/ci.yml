@@ -18,7 +18,10 @@ jobs:
         run: pip install -r apps/api/requirements.txt pytest
       - name: Compile API modules
         working-directory: apps/api
-        run: python -m compileall -q app\n      - name: Run API tests\n        run: pytest -q
+        run: python -m compileall -q app
+      - name: Run API tests
+        working-directory: apps/api
+        run: pytest -q
 
   web:
     runs-on: ubuntu-latest
