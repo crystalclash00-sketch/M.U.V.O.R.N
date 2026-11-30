@@ -61,6 +61,15 @@ def _load_context(user_id: str, conversation_id: str | None, message: str) -> tu
             "SELECT role,content FROM messages WHERE conversation_id=? ORDER BY id DESC LIMIT 24",
             (active_id,)
         ).fetchall()
+        keywords = [word.strip(".,!?;:\"'()[]{}").lower() for word in message.split()]
+        keywords = [word for word in keywords if len(word) >= 4][:6]
+        recalled_rows = []
+        if keywords:
+            conditions = " OR ".join(["content LIKE ?" for _ in keywords])
+            recalled_rows = db.execute(
+                "SELECT role,content FROM messages WHERE user_id=? AND conversation_id<>? AND (" + conditions + ") ORDER BY id DESC LIMIT 8",
+                (user_id, active_id, *[f"%{word}%" for word in keywords])
+            ).fetchall()
         db.execute("INSERT INTO messages(conversation_id,user_id,role,content) VALUES(?,?,?,?)",
                    (active_id,user_id,"user",message))
         db.execute("UPDATE conversations SET updated_at=CURRENT_TIMESTAMP WHERE id=?",(active_id,))
