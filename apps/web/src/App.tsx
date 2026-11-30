@@ -33,7 +33,8 @@ export default function App() {
   const [speechEnabled, setSpeechEnabled] = useState(false);
   const [service, setService] = useState("CHECKING");
   const [voiceSupported, setVoiceSupported] = useState(true);
-  const [conversations, setConversations] = useState<Conversation[]>([]);\n  const [memories, setMemories] = useState<{id:string;content:string;category:string}[]>([]);
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [memories, setMemories] = useState<{id:string;content:string;category:string}[]>([]);
   const [conversationId, setConversationId] = useState("");
   const recognition = useRef<SpeechRecognitionLike | null>(null);
   const voiceSocket = useRef<WebSocket | null>(null);
