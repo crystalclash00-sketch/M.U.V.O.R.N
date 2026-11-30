@@ -46,7 +46,7 @@ The API database is stored in the named `muvorn-data` Docker volume. Back up thi
 
 Open the web client through the server's HTTPS domain. Choose **First-time server setup**, enter the one-time `MU_BOOTSTRAP_KEY`, choose a username, and set a strong password (12+ characters). Owner creation is allowed only once.
 
-Afterward, use the same account to sign in on other devices. The one-time device-pairing API exists; its in-app pairing screen remains to be built.
+Afterward, sign in on other devices with the same account, or generate an eight-digit one-time pairing code from a signed-in device and choose **Pair this device** on the new device. Pairing codes expire after five minutes.
 
 ## 5. Public deployment checklist
 
