@@ -71,6 +71,21 @@ def test_owner_auth_pairing_and_chat_archive(tmp_path, monkeypatch):
         paired_headers = {"Authorization": "Bearer " + claimed.json()["access_token"]}
         assert client.get("/v1/auth/me", headers=paired_headers).status_code == 200
 
+        requested = client.post("/v1/actions/request", headers=headers, json={
+            "skill_id": "computer-control", "summary": "Open the selected project workspace"
+        })
+        assert requested.status_code == 200
+        assert requested.json()["execution_enabled"] is False
+        pending = client.get("/v1/actions/pending", headers=headers)
+        assert pending.status_code == 200 and len(pending.json()) == 1
+        decision = client.post(
+            "/v1/actions/" + requested.json()["id"] + "/decision",
+            headers=headers, json={"decision": "approve"}
+        )
+        assert decision.status_code == 200
+        assert decision.json()["status"] == "approved"
+        assert decision.json()["execution_enabled"] is False
+
         response = client.post("/v1/chat", headers=headers, json={"message": "remember this test transcript"})
         assert response.status_code == 503
         archived = client.get("/v1/conversations", headers=headers)
