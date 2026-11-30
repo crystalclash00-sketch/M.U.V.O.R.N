@@ -74,12 +74,14 @@ def _load_context(user_id: str, conversation_id: str | None, message: str) -> tu
                    (active_id,user_id,"user",message))
         db.execute("UPDATE conversations SET updated_at=CURRENT_TIMESTAMP WHERE id=?",(active_id,))
     memories = [row["content"] for row in memory_rows]
+    recalled = [row["role"] + ": " + row["content"][:1200] for row in recalled_rows]
     system_prompt = (
         "You are M.U.V.O.R.N, a helpful, honest, privacy-conscious personal AI assistant. "
         "Do not claim to have executed actions unless a permitted tool confirms success. "
         "Ask before destructive, external, financial, or security-sensitive actions. "
-        "Use remembered notes only when relevant.\n"
-        + ("Relevant saved memory:\n- " + "\n- ".join(memories) if memories else "")
+        "Use saved notes and recalled history only when relevant.\\n"
+        + ("Relevant saved memory:\\n- " + "\\n- ".join(memories) if memories else "")
+        + ("\\nRelevant excerpts from older conversations:\\n- " + "\\n- ".join(recalled) if recalled else "")
     )
     history = [{"role": row["role"], "content": row["content"]} for row in reversed(history_rows)]
     return active_id, [{"role":"system","content":system_prompt}, *history, {"role":"user","content":message}]
