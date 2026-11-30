@@ -37,7 +37,7 @@ def verify_password(password: str, encoded: str) -> bool:
 
 def issue_token(user_id: str, session_id: str) -> str:
     settings = get_settings()
-    if not settings.token_secret:
+    if len(settings.token_secret) < 32 or "replace" in settings.token_secret.lower():
         raise RuntimeError("MU_TOKEN_SECRET must be configured before authentication can be used.")
     payload = {"sub": user_id, "sid": session_id, "exp": int(time.time()) + settings.token_ttl_seconds}
     encoded = _b64(json.dumps(payload, separators=(",", ":")).encode())
