@@ -46,7 +46,7 @@ def _new_session(db, user_id: str, device_name: str) -> dict:
 @router.post("/bootstrap")
 async def bootstrap(payload: BootstrapRequest):
     settings = get_settings()
-    if not settings.bootstrap_key or not secrets.compare_digest(payload.setup_key, settings.bootstrap_key):
+    if len(settings.bootstrap_key) < 16 or "replace" in settings.bootstrap_key.lower() or not secrets.compare_digest(payload.setup_key, settings.bootstrap_key):
         raise HTTPException(status_code=403, detail="Owner bootstrap is not enabled or setup key is invalid.")
     with connect() as db:
         if db.execute("SELECT 1 FROM users LIMIT 1").fetchone():
