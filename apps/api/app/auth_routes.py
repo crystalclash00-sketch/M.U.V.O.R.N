@@ -83,6 +83,32 @@ async def logout(user=Depends(require_user)):
     return {"ok": True}
 
 
+@router.get("/devices")
+async def list_devices(user=Depends(require_user)):
+    with connect() as db:
+        rows = db.execute(
+            "SELECT d.id,d.name,d.created_at,d.last_seen_at,COUNT(s.id) AS active_sessions "
+            "FROM devices d LEFT JOIN sessions s ON s.device_id=d.id AND s.revoked_at IS NULL "
+            "WHERE d.user_id=? GROUP BY d.id ORDER BY d.created_at DESC",
+            (user["user_id"],)
+        ).fetchall()
+        return [dict(row) for row in rows]
+
+
+@router.delete("/devices/{device_id}")
+async def revoke_device(device_id: str, user=Depends(require_user)):
+    with connect() as db:
+        row = db.execute("SELECT id FROM devices WHERE id=? AND user_id=?",
+                         (device_id,user["user_id"])).fetchone()
+        if not row:
+            raise HTTPException(status_code=404, detail="Device not found.")
+        db.execute(
+            "UPDATE sessions SET revoked_at=CURRENT_TIMESTAMP WHERE device_id=? AND user_id=? AND revoked_at IS NULL",
+            (device_id,user["user_id"])
+        )
+    return {"device_id": device_id, "revoked": True}
+
+
 @router.post("/devices/pair/start")
 async def pair_start(payload: PairStartRequest, user=Depends(require_user)):
     code = f"{secrets.randbelow(100_000_000):08d}"
