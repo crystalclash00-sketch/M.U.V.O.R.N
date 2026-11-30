@@ -240,7 +240,7 @@ export default function App() {
           socket.send(JSON.stringify({ type: "user.transcript", text: transcript, conversation_id: conversationId || null }));
         };
         engine.onerror = () => {
-          if (listeningRef.current) setVoiceSupported(false);
+          if (listeningRef.current) { setVoiceSupported(false); stopVoice(); }
         };
         engine.onend = () => {
           if (listeningRef.current && !awaitingReply.current && recognition.current) {
