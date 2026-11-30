@@ -101,7 +101,17 @@ export default function App() {
     } finally { setAuthBusy(false); }
   }
 
-  async function createPairCode() {\n    const response = await fetch(`${API_BASE}/v1/auth/devices/pair/start`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ device_name: "New device" }) });\n    const body = await response.json().catch(() => ({}));\n    if (response.ok) setPairDisplay(body.pairing_code);\n  }\n\n  function logout() {
+  async function createPairCode() {
+    const response = await fetch(`${API_BASE}/v1/auth/devices/pair/start`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ device_name: "New device" })
+    });
+    const body = await response.json().catch(() => ({}));
+    if (response.ok) setPairDisplay(body.pairing_code);
+  }
+
+  function logout() {
     if (token) void fetch(`${API_BASE}/v1/auth/logout`, { method: "POST", headers: { Authorization: `Bearer ${token}` } });
     stopVoice();
     sessionStorage.removeItem("muvorn_session"); setToken(""); setAuthenticated(false);
@@ -225,15 +235,23 @@ export default function App() {
             <p>Your M.U.V.O.R.N server. Your account. Your memory.</p>
             <form className="auth-form" onSubmit={authenticate}>
               {authMode === "bootstrap" && <input value={setupKey} onChange={(e) => setSetupKey(e.target.value)} type="password" placeholder="One-time server setup key" minLength={16} required />}
-              <input value={username} onChange={(e) => setUsername(e.target.value)} placeholder="Username" autoComplete="username" minLength={3} required />
-              <input value={password} onChange={(e) => setPassword(e.target.value)} type="password" placeholder="Password (12+ characters)" autoComplete={authMode === "login" ? "current-password" : "new-password"} minLength={authMode === "bootstrap" ? 12 : 1} required />
+              {authMode === "pair" ? (
+                <input value={pairInput} onChange={(e) => setPairInput(e.target.value.replace(/\\D/g, "").slice(0, 6))} inputMode="numeric" placeholder="6-digit pairing code" minLength={6} maxLength={6} required />
+              ) : (
+                <>
+                  <input value={username} onChange={(e) => setUsername(e.target.value)} placeholder="Username" autoComplete="username" minLength={3} required />
+                  <input value={password} onChange={(e) => setPassword(e.target.value)} type="password" placeholder="Password (12+ characters)" autoComplete={authMode === "login" ? "current-password" : "new-password"} minLength={authMode === "bootstrap" ? 12 : 1} required />
+                </>
+              )}
               {authError && <div className="auth-error">{authError}</div>}
               <button className="auth-submit" disabled={authBusy}>{authBusy ? "VERIFYING..." : authMode === "login" ? "SIGN IN" : authMode === "bootstrap" ? "CREATE OWNER ACCOUNT" : "PAIR THIS DEVICE"}</button>
             </form>
-            <button className="auth-switch" onClick={() => { setAuthMode(authMode === "login" ? "bootstrap" : "login"); setAuthError(""); }}>
+            {authMode !== "pair" && <button className="auth-switch" onClick={() => { setAuthMode(authMode === "login" ? "bootstrap" : "login"); setAuthError(""); }}>
               {authMode === "login" ? "First-time setup? Create owner account" : "Already configured? Sign in"}
-            </button>
-            <small className="auth-note">Owner creation works once only and requires a server-side setup key.</small>
+            </button>}
+            {authMode === "pair" && <button className="auth-switch" onClick={() => { setAuthMode("login"); setAuthError(""); }}>Return to sign in</button>}
+            {authMode !== "pair" && <button className="auth-switch" onClick={() => { setAuthMode("pair"); setAuthError(""); }}>Pair this device using a code</button>}
+            <small className="auth-note">{authMode === "pair" ? "Generate a temporary pairing code from an already signed-in device. Codes expire after five minutes." : "Owner creation works once only and requires a server-side setup key."}</small>
           </div>
         </section>
       ) : (
