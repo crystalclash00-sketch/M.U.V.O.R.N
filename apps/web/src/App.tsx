@@ -305,6 +305,7 @@ export default function App() {
           </section>
         </section>
       )}
+      {pairDisplay && authenticated && <div className="pair-toast"><button onClick={() => setPairDisplay("")} aria-label="Close pairing code">×</button><small>ONE-TIME DEVICE PAIRING CODE · 5 MINUTES</small><strong>{pairDisplay}</strong><span>Enter this code on the device you want to connect.</span></div>}
     </main>
   );
 }
