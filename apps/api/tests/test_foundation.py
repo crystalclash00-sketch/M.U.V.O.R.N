@@ -102,5 +102,12 @@ def test_owner_auth_pairing_and_chat_archive(tmp_path, monkeypatch):
         assert transcript.status_code == 200
         assert transcript.json()[0]["content"] == "remember this test transcript"
 
+        saved_memory = client.post("/v1/memories", headers=headers, json={
+            "content": "Owner prefers the assistant name M.U.V.O.R.N", "category": "preference"
+        })
+        assert saved_memory.status_code == 200
+        memory_list = client.get("/v1/memories?q=assistant", headers=headers)
+        assert memory_list.status_code == 200 and len(memory_list.json()) == 1
+
         assert client.post("/v1/auth/logout", headers=headers).status_code == 200
         assert client.get("/v1/auth/me", headers=headers).status_code == 401
