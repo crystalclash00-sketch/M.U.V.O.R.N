@@ -64,4 +64,12 @@ async def require_user(authorization: str | None = Header(default=None)) -> dict
     if not authorization or not authorization.startswith("Bearer "):
         raise HTTPException(status_code=401, detail={"code": "authentication_required", "message": "Sign in to continue."})
     payload = verify_token(authorization[7:].strip())
+    from .database import connect
+    with connect() as db:
+        session = db.execute(
+            "SELECT user_id FROM sessions WHERE id=? AND user_id=? AND revoked_at IS NULL",
+            (str(payload["sid"]), str(payload["sub"]))
+        ).fetchone()
+    if not session:
+        raise HTTPException(status_code=401, detail={"code": "session_revoked", "message": "This device session is no longer active."})
     return {"user_id": str(payload["sub"]), "session_id": str(payload["sid"])}
