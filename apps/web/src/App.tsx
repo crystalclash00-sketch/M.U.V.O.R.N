@@ -40,7 +40,10 @@ export default function App() {
   const voiceSocket = useRef<WebSocket | null>(null);
   const voiceBuffer = useRef("");
   const feed = useRef<HTMLDivElement>(null);
-  const listeningRef = useRef(false);\n  const awaitingReply = useRef(false);\n  const pendingSpeech = useRef(0);\n  const turnFinished = useRef(false);
+  const listeningRef = useRef(false);
+  const awaitingReply = useRef(false);
+  const pendingSpeech = useRef(0);
+  const turnFinished = useRef(false);
 
   useEffect(() => {
     let active = true;
@@ -176,7 +179,13 @@ export default function App() {
     if ("speechSynthesis" in window) window.speechSynthesis.cancel();
   }
 
-  function resumeVoiceInput() {\n    if (listeningRef.current && !awaitingReply.current && recognition.current) {\n      try { recognition.current.start(); } catch {}\n    }\n  }\n\n  async function startVoice() {
+  function resumeVoiceInput() {
+    if (listeningRef.current && !awaitingReply.current && recognition.current) {
+      try { recognition.current.start(); } catch {}
+    }
+  }
+
+  async function startVoice() {
     const browser = window as Window & { SpeechRecognition?: SpeechRecognitionCtor; webkitSpeechRecognition?: SpeechRecognitionCtor };
     const SpeechRecognition = browser.SpeechRecognition || browser.webkitSpeechRecognition;
     if (!SpeechRecognition) { setVoiceSupported(false); return; }
