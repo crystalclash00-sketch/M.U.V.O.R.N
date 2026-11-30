@@ -25,14 +25,14 @@ Never commit `apps/api/.env`, share these values in chat, or reuse the same valu
 
 ## 2. Configure a self-hosted model (no vendor API key)
 
-Install Ollama on the server or on a private machine reachable by the API. Download a model that fits the available RAM/VRAM, then set in `apps/api/.env`:
+You can run Ollama in the included private Docker profile or install it on a private host. For the included container, set in `apps/api/.env`:
 
 ```dotenv
 MU_OLLAMA_BASE_URL=http://host.docker.internal:11434
 MU_OLLAMA_MODEL=qwen2.5:7b
 ```
 
-On Linux Docker, add the host gateway mapping to the API service if Ollama runs directly on the host. Never expose the Ollama port directly to the public internet. The model download and inference require storage, electricity, and capable hardware.
+Start the included model service and download the model:\n\n```bash\ndocker compose --profile local-model up --build -d\ndocker compose exec ollama ollama pull qwen2.5:3b\n```\n\nIf Ollama runs directly on the host instead, set `MU_OLLAMA_BASE_URL=http://host.docker.internal:11434`. Never expose the Ollama port directly to the public internet. The model download and inference require storage, electricity, and capable hardware.
 
 ## 3. Start the services
 
