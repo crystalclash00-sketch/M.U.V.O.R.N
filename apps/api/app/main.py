@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from httpx import HTTPError
 from pydantic import BaseModel, Field
 
+from .action_routes import router as action_router
 from .auth_routes import router as auth_router
 from .config import get_settings
 from .database import connect, initialize_database
@@ -18,6 +19,7 @@ settings = get_settings()
 provider = OllamaProvider(settings)
 app = FastAPI(title=settings.app_name, version="0.3.0")
 app.include_router(auth_router)
+app.include_router(action_router)
 app.include_router(memory_router)
 app.include_router(skills_router)
 
